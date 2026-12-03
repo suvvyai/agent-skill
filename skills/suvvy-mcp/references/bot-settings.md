@@ -16,7 +16,7 @@ The bot's model and LLM-level parameters are **not** part of `update_instance_mc
 - `max_answer_tokens` — hard cap on tokens in the bot's response.
 - `structured_answer` — JSON-mode / custom `json_schema` response settings (see Response Formatting below) — despite being about formatting, this field lives on `update_instance_llm`, not `update_instance_mcp`.
 - `parallel_tool_call_limit` — functions callable simultaneously per turn (field default: `1`, `-1` = no limit). Raise it if a scenario legitimately needs several tool calls in one turn.
-- `tool_call_limit` (1–20) — how many function calls the bot may make within one answer. Only integrators can change it; for other users passing it fails with `USER_ACTION_FORBIDDEN`.
+- `tool_call_limit` (1–20) — how many function calls the bot may make within one answer. Only integrators can change it (from an employee profile — with the Developer role or higher); for other users passing it fails with `USER_ACTION_FORBIDDEN`. The current value is returned by `get_instance` in the `integrator` block, which other users don't get.
 
 ## Dialogue History — via `update_instance_mcp`
 

@@ -301,7 +301,7 @@ Broadcasts send outbound messages to existing dialogue participants based on fil
 
 ### Employee Profiles (Роли сотрудников)
 
-If the MCP connection was authorized from an employee profile, the set of tools depends on the profile's role. A **Manager** profile gets only dialogue work: reading bots, dialogues and Knowledge Tags, the test chat, answering as an employee, pausing the bot, resetting a dialogue's context and managing Follow-Ups in a dialogue. Configuration tools (creating and editing bots, knowledge bases, Custom Tools, settings) are hidden from it. If a needed tool is missing from the list, tell the user that their profile role doesn't allow it and that the account owner can change the role in the dashboard.
+If the MCP connection was authorized from an employee profile, the set of tools depends on the profile's role. A **Manager** profile gets only dialogue work: reading bots, dialogues and Knowledge Tags, the test chat, answering as an employee, pausing the bot, resetting a dialogue's context, viewing a dialogue's scheduled messages and viewing / cancelling its reminders. Creating and changing Follow-Ups is not available to it. Configuration tools (creating and editing bots, knowledge bases, Custom Tools, settings) are hidden from it. If a needed tool is missing from the list, tell the user that their profile role doesn't allow it and that the account owner can change the role in the dashboard.
 
 ## Writing Bot System Prompts
 

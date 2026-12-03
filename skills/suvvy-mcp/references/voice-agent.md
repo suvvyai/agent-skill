@@ -73,7 +73,7 @@ A style or preset the chosen model or voice doesn't support is reset. If the bot
 Short "thinking" phrases played while the bot prepares its real response. The object replaces the previous one entirely; `null` disables fillers.
 - `is_enabled` — fillers on/off
 - `categories` — up to 10 named categories: `{"<category name>": {"phrases": [...], "description": "...", "is_enabled": true}}`; each category has 1–5 phrases (up to 25 characters each)
-- `context_enabled` — pick fillers based on the conversation context
+- `context_enabled` — after the first filler (taken from `categories`) the bot plays a second one, generated for the topic of the client's question
 
 Because the object is replaced entirely, always send the full `categories` (current ones are in `get_instance`): the TTS model's default categories are filled in only when fillers were off or absent and you enable them without `categories` — on a bot with fillers already on, omitting `categories` clears them. `reset_instance_voice_filler` resets the categories to the TTS model's defaults.
 
@@ -87,12 +87,18 @@ Split across two tools depending on the field:
   - `outbound_calls_only_in_work_hours` — outbound calls (CRM trigger, external API, call campaign, Custom Tool) only during the bot's working hours.
   - `background_audio` — `{ambient_sound, volume}` (volume 0–1), replaces the previous value; sounds: `city_ambience`, `forest_ambience`, `office_ambience`, `crowded_room`, `it_office_ambience`, `office_ambience_soft`, `office_printer_ambience`; `null` removes it.
   - `silence_response` — when the client is silent for `timeout_seconds` (3–60), the bot says one of the `phrase_list` strings (or follows `instruction`) and decides what to do next. Both `phrase_list` and `instruction` keys are required (one of them may be `null`); `loop_phrase_list` repeats the phrase list instead of stopping after one pass.
-  - `previous_calls` — context of the client's previous calls: after each call with a conversation a summary is made, and on the next calls of the same client the bot gets the summaries of calls within `window_days` (1–90, default 7). `is_enabled` turns it on; `instruction` — how to write the summary (`null` = default instruction); `count_messages` — summarize only the last N messages of a call (`null` = the whole call). The object replaces the previous one entirely.
+  - `previous_calls` — context of the client's previous calls: after each call with a conversation a summary is made, and on the next calls of the same client the bot gets the summaries of calls within `window_days` (1–90, default 7). `is_enabled` turns it on; `instruction` — how to write the summary (`null` = default instruction); `count_messages` (1–50) — summarize only the last N messages of a call (`null` = the whole call). The object replaces the previous one entirely.
 - **`update_instance_voice_extra_settings`**: `user_away_finish_call_seconds` (10–300, auto-hangup after this many seconds of client silence), `max_call_duration_minutes` (1–30).
 
 ## Answer Style (field `answer_style`, `update_instance_voice_settings`)
 
 How the bot talks on calls. The object replaces the previous one entirely; `null` removes the style. Current value is in `get_instance`.
+
+**When the style works on a call.** Only if the bot's language is `ru` and the TTS model is ElevenLabs v3 or v4 that is not live (`is_live: false` in `get_voice_agent_tts_model_list`). With another language or model `answer_style` is saved but doesn't affect the call. Check both conditions **before** setting the style; if they aren't met, tell the user the style won't work with the current language / model instead of promising a result.
+
+**Style from a call recording.** `get_instance` may return `answer_style.source: "recording"` — a style taken from a recorded conversation in the dashboard. It isn't applied on calls yet, and via MCP it can only be overwritten with a `settings` or `custom` style — warn the user before overwriting it.
+
+All of `persona`, `assertiveness`, `humor`, `deescalation`, `liveliness` and `emotions` are required, also with `source: custom`:
 - `source` — `settings` (built from the fields below) or `custom` (from `custom_prompt`)
 - `persona` — `strict_business`, `warm_caring`, `energetic_sales`, `thoughtful_expert`, `casual_friendly`
 - `assertiveness` — how hard the bot argues and after which "no" it lets the client go: `soft`, `medium`, `hard`
