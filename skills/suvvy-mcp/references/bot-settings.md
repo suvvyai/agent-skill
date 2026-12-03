@@ -15,7 +15,8 @@ The bot's model and LLM-level parameters are **not** part of `update_instance_mc
 - `llm_settings.verbosity` — response length: `low`, `medium`, `high`. Use `low` for support bots and marketplaces, `high` for detailed explanations.
 - `max_answer_tokens` — hard cap on tokens in the bot's response.
 - `structured_answer` — JSON-mode / custom `json_schema` response settings (see Response Formatting below) — despite being about formatting, this field lives on `update_instance_llm`, not `update_instance_mcp`.
-- `parallel_tool_call_limit` — functions callable simultaneously per turn (field default: `1`). Raise it if a scenario legitimately needs several tool calls in one turn.
+- `parallel_tool_call_limit` — functions callable simultaneously per turn (field default: `1`, `-1` = no limit). Raise it if a scenario legitimately needs several tool calls in one turn.
+- `tool_call_limit` (1–20) — how many function calls the bot may make within one answer. Only integrators can change it; for other users passing it fails with `USER_ACTION_FORBIDDEN`.
 
 ## Dialogue History — via `update_instance_mcp`
 
@@ -27,8 +28,6 @@ The bot's model and LLM-level parameters are **not** part of `update_instance_mc
 | `disabled` | No history |
 | `last_time` | Last N minutes — set duration via `message_history_settings.time_minutes` |
 | `last_messages` | Last N messages — set count via `message_history_settings.last_messages_first_index` |
-
-- `add_datetime_system_messages` — automatically prepend current date and time to every system message. Useful when the bot needs to be aware of the current time without explicit `{{ current_datetime }}` in the instruction.
 
 ## Image Handling — via `update_instance_mcp`
 

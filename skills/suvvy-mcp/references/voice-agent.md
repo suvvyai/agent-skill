@@ -19,9 +19,11 @@ Voice settings are split across three MCP tools with distinct purposes. Fields a
 
 | Tool | Covers |
 |---|---|
-| `update_instance_voice_settings` | `start_message`, `start_message_instruction`, `ai_disclaimer`, `say_first_on_outbound`, `outbound_calls_only_in_work_hours`, `background_audio`, `silence_response` |
-| `update_instance_voice_extra_settings` | `stt_model`, `tts_model`, `vad`, `interruption`, `filler`, `user_away_finish_call_seconds`, `max_call_duration_minutes` |
+| `update_instance_voice_settings` | `start_message`, `start_message_instruction`, `ai_disclaimer`, `say_first_on_outbound`, `outbound_calls_only_in_work_hours`, `background_audio`, `silence_response`, `previous_calls`, `answer_style` |
+| `update_instance_voice_extra_settings` | `tts_model`, `vad`, `interruption`, `filler`, `user_away_finish_call_seconds`, `max_call_duration_minutes` |
 | `update_instance_voice_language` | `language` only — see below, has special auto-select behavior |
+
+The speech recognition (STT) model is not set via MCP: it is picked automatically when the language changes (see below).
 
 Both settings tools take the changes in a `body` object: pass only the fields you change. `update_instance_voice_extra_settings` and `reset_instance_voice_filler` require a plan that allows advanced bot settings (otherwise `USER_ACTION_FORBIDDEN`); `update_instance_voice_settings` and `update_instance_voice_language` have no such gate.
 
@@ -29,18 +31,12 @@ Both settings tools take the changes in a `body` object: pass only the fields yo
 
 Pass just `language` (a code from `get_voice_agent_language_list`). The language is changed, and the tool **automatically** adjusts what no longer fits: the STT model if the current one doesn't support the language, and the voice — keeping the TTS model when it has a compatible voice, otherwise voice and TTS model together (never a voice without a compatible model). Anything it finds no replacement for stays as it was, so check the returned settings. A language with no available voices at all is rejected. Don't hand-pick a model/voice combo when switching languages.
 
-## STT / TTS Models — always fetch the current catalog first
+## TTS Models — always fetch the current catalog first
 
-Model and voice identifiers (`stt_model.name`, `tts_model.name`, `tts_model.voice_id`) reference a live catalog that can change without a skill update. Before setting any of them, call:
-- `get_voice_agent_stt_model_list` — available STT models
-- `get_voice_agent_tts_model_list` — available TTS models (each has a `provider_type`)
+Model and voice identifiers (`tts_model.name`, `tts_model.voice_id`) reference a live catalog that can change without a skill update. Before setting any of them, call:
+- `get_voice_agent_tts_model_list` — available TTS models (each has a `provider_type` and the provider's country — useful when the client needs data processed in a specific country)
 - `get_voice_agent_tts_voice_list` — available TTS voices; **requires `provider_type`** (from the TTS model list), optionally `tts_model_id` to list only voices compatible with that model
 - `get_voice_agent_language_list` — available languages
-
-## STT Settings (`update_instance_voice_extra_settings`, field `stt_model`)
-
-- `name` (required) — STT model identifier, from `get_voice_agent_stt_model_list`
-- `keywords` — list of domain-specific keywords to improve recognition accuracy
 
 ## VAD Settings (field `vad`)
 
@@ -77,7 +73,7 @@ A style or preset the chosen model or voice doesn't support is reset. If the bot
 Short "thinking" phrases played while the bot prepares its real response. The object replaces the previous one entirely; `null` disables fillers.
 - `is_enabled` — fillers on/off
 - `categories` — up to 10 named categories: `{"<category name>": {"phrases": [...], "description": "...", "is_enabled": true}}`; each category has 1–5 phrases (up to 25 characters each)
-- `context_enabled` / `context_prompt` — pick fillers based on the conversation context
+- `context_enabled` — pick fillers based on the conversation context
 
 Because the object is replaced entirely, always send the full `categories` (current ones are in `get_instance`): the TTS model's default categories are filled in only when fillers were off or absent and you enable them without `categories` — on a bot with fillers already on, omitting `categories` clears them. `reset_instance_voice_filler` resets the categories to the TTS model's defaults.
 
@@ -91,4 +87,17 @@ Split across two tools depending on the field:
   - `outbound_calls_only_in_work_hours` — outbound calls (CRM trigger, external API, call campaign, Custom Tool) only during the bot's working hours.
   - `background_audio` — `{ambient_sound, volume}` (volume 0–1), replaces the previous value; sounds: `city_ambience`, `forest_ambience`, `office_ambience`, `crowded_room`, `it_office_ambience`, `office_ambience_soft`, `office_printer_ambience`; `null` removes it.
   - `silence_response` — when the client is silent for `timeout_seconds` (3–60), the bot says one of the `phrase_list` strings (or follows `instruction`) and decides what to do next. Both `phrase_list` and `instruction` keys are required (one of them may be `null`); `loop_phrase_list` repeats the phrase list instead of stopping after one pass.
-- **`update_instance_voice_extra_settings`**: `user_away_finish_call_seconds` (10–300, auto-hangup after this many seconds of client silence), `max_call_duration_minutes` (5–30).
+  - `previous_calls` — context of the client's previous calls: after each call with a conversation a summary is made, and on the next calls of the same client the bot gets the summaries of calls within `window_days` (1–90, default 7). `is_enabled` turns it on; `instruction` — how to write the summary (`null` = default instruction); `count_messages` — summarize only the last N messages of a call (`null` = the whole call). The object replaces the previous one entirely.
+- **`update_instance_voice_extra_settings`**: `user_away_finish_call_seconds` (10–300, auto-hangup after this many seconds of client silence), `max_call_duration_minutes` (1–30).
+
+## Answer Style (field `answer_style`, `update_instance_voice_settings`)
+
+How the bot talks on calls. The object replaces the previous one entirely; `null` removes the style. Current value is in `get_instance`.
+- `source` — `settings` (built from the fields below) or `custom` (from `custom_prompt`)
+- `persona` — `strict_business`, `warm_caring`, `energetic_sales`, `thoughtful_expert`, `casual_friendly`
+- `assertiveness` — how hard the bot argues and after which "no" it lets the client go: `soft`, `medium`, `hard`
+- `humor` — `none`, `sometimes`, `often`
+- `deescalation` — reaction to irritation, complaints and rudeness: `soft`, `business`, `firm`
+- `liveliness` — amount of conversational fillers in speech: `clean`, `live`, `very_live`
+- `emotions` — exactly one of `template` (`gentle`, `upbeat`, `cheeky`, `composed`, `formal`, `superior`) or `description` (free text)
+- `custom_prompt` — the style in your own words; required with `source: custom` (kept but not applied with `settings`). It is a template — `{{ variable }}` and `{% if %}` work (see `references/writing-prompts.md`)
