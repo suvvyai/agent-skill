@@ -140,7 +140,7 @@ Each bot has:
 
 ### Key Bot Settings
 
-Most bot settings are updated via `update_instance_mcp` (changes in a `body` object — pass only the fields you change). The bot's model and LLM parameters (`llm_code`, `test_llm_code`, `llm_settings.*`, `structured_answer`, `max_answer_tokens`, `parallel_tool_call_limit`) are updated separately via `update_instance_llm`. Setting groups: LLM & Generation, Dialogue History, Image Handling, Message Filtering, Employee Interception, Response Formatting, RAG / Vector Search, Cost & Performance, Channels & Integrations, Organization & Multi-profile. A few settings groups (Working Hours schedule, Security & Compliance, Notifications & Alerts, anti-spam limits, message-split rules) exist only in the full instance schema and are **not exposed via MCP** — dashboard-only.
+Most bot settings are updated via `update_instance_mcp` (changes in a `body` object — pass only the fields you change). The bot's model and LLM parameters (`llm_code`, `test_llm_code`, `llm_settings.*`, `structured_answer`, `max_answer_tokens`, `parallel_tool_call_limit`, `tool_call_limit`) are updated separately via `update_instance_llm`. Setting groups: LLM & Generation, Dialogue History, Image Handling, Message Filtering, Employee Interception, Response Formatting, RAG / Vector Search, Cost & Performance, Channels & Integrations, Organization & Multi-profile. A few settings groups (Working Hours schedule, Security & Compliance, Notifications & Alerts, anti-spam limits, message-split rules) exist only in the full instance schema and are **not exposed via MCP** — dashboard-only.
 
 > Load `references/bot-settings.md` when configuring bot settings via `update_instance_mcp` — it lists exactly which fields are and aren't available through MCP.
 
@@ -299,6 +299,10 @@ Broadcasts send outbound messages to existing dialogue participants based on fil
 
 Пока `active_user_id` передаётся, все действия выполняются от имени указанного пользователя. Чтобы вернуться к профилю интегратора — перестать передавать этот параметр.
 
+### Employee Profiles (Роли сотрудников)
+
+If the MCP connection was authorized from an employee profile, the set of tools depends on the profile's role. A **Manager** profile gets only dialogue work: reading bots, dialogues and Knowledge Tags, the test chat, answering as an employee, pausing the bot, resetting a dialogue's context, viewing a dialogue's scheduled messages and viewing / cancelling its reminders. Creating and changing Follow-Ups is not available to it. Configuration tools (creating and editing bots, knowledge bases, Custom Tools, settings) are hidden from it. If a needed tool is missing from the list, tell the user that their profile role doesn't allow it and that the account owner can change the role in the dashboard.
+
 ## Writing Bot System Prompts
 
 > Load `references/writing-prompts.md` when writing or reviewing a bot's system prompt, instruction variables, Templates (Шаблоны в инструкции), or FAQ Document content.
@@ -404,7 +408,6 @@ Tips:
 - Vary phrasing between runs — the bot must handle natural, imperfect language
 - Use `fake_channel` to simulate a specific channel type (e.g., `telegram_bot`, `whatsapp`, `amocrm`) when channel-specific behaviour matters
 - To test employee interception: send a message as `message_sender: "employee"` and verify the bot freezes
-- **Mark message as debug** — use `mark_message_as_debug_in_test_dialogue` to "disable" a specific message in the test chat context. Useful when iterating on a long test session without resetting the entire chat.
 - **Manual SQL query** — use `user_query_table` to manually run SQL queries against a Table directly, useful for verifying expected rows before wiring into a Custom Tool.
 
 **Check response style, not just correctness.** A technically correct answer delivered in a cold or awkward way is still a problem.
@@ -460,7 +463,7 @@ When auditing a bot's prompt:
 | Using `set_memory` steps without enabling memory in bot settings | Enable `memory.is_enabled: true` via `update_instance_mcp` first |
 | Writing `{variable}` in the instruction | Use `{{ variable }}` — single braces stay in the prompt as literal text |
 | Custom Tool created but never called | New tools are created with `is_enabled: false` — enable it |
-| Passing a model setting to `update_instance_mcp` | `llm_code`, `test_llm_code`, `llm_settings`, `max_answer_tokens`, `parallel_tool_call_limit`, `structured_answer` go to `update_instance_llm` |
+| Passing a model setting to `update_instance_mcp` | `llm_code`, `test_llm_code`, `llm_settings`, `max_answer_tokens`, `parallel_tool_call_limit`, `tool_call_limit`, `structured_answer` go to `update_instance_llm` |
 | `title` and `title_for_search` mismatch — bot sees wrong description | Set `title_for_search` to an intent-based phrase the bot will recognize |
 | Creating a bot from a specialized template by accident | `create_instance` always applies a template (default `template_code: "default"`, which fills a generic instruction, greetings and model); use `voice` / `yclients` / `marketplace` only when needed, then rewrite the instruction |
 | Expecting `test_llm_code` model to affect live dialogues | `test_llm_code` only applies in the test chat |

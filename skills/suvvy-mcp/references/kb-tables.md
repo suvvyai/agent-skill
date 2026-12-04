@@ -28,7 +28,7 @@ All changes go in `body` — pass only the fields you change.
 
 ## Management Tools
 
-`get_table_list`, `get_table`, `get_table_columns` (column names), `get_table_head` (first 5 rows), `get_table_types` (column types) — use these to inspect before writing SQL; `import_table`, `edit_table`, `replace_table` (modify); `delete_table`, `delete_table_cache` (manage).
+`get_table_list`, `get_table`, `get_table_columns` (column names), `get_table_head` (first 5 rows), `get_table_types` (column types) — use these to inspect before writing SQL; `import_table`, `edit_table`, `replace_table` (modify); `delete_table`, `delete_table_cache` (manage; resetting the cache works only for Google Sheets tables — it makes the bot get fresh data right away; for CSV / Excel tables it is not available).
 
 - `import_table` / `replace_table` take `body` with a `type`: `google` + `google_spreadsheet_id`, `csv` + `file_url`, or `excel` + `file_url` (+ `sheet_index` if there are several sheets). Files up to 30 MB, uploaded first — see `references/uploading-files.md`. `replace_table` keeps the table's name.
 - `user_query_table` — run SQL manually: `sql_query` is a chain of queries against `data` executed in order; `use_initial_query` (default `true`) runs the table's `initial_sql_query` first; `use_raw_query` skips column-setting transformations. Useful to check rows before wiring a query into a Custom Tool.

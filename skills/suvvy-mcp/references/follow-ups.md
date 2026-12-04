@@ -46,7 +46,6 @@ Creating a group does **not** attach it — wire it to the bot or a FAQ Document
 | `send_message` | Sends fixed text `message_text` |
 | `generate_message` | A message is generated from `instruction_text`; optional own `history_settings` (same shape as `message_history_settings`) |
 | `predict_message` | The bot answers as usual, with an additional `instruction_text` for this answer |
-| `system_predict_message` | The bot answers as usual, without an additional instruction |
 | `read_faq_document` | Retrieves the FAQ Document `faq_document_id` (same bot) |
 | `custom_tool_call` | Runs Custom Tool `custom_tool_id` (same bot, must have auto-trigger configured); `call_bot: true` makes the bot answer afterwards |
 | `scheduled_event_group_run` | Starts another group `scheduled_event_group_id` (that group must not itself start groups) |

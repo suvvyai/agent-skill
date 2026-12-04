@@ -12,7 +12,6 @@ Vector Document is the knowledge base type for **large unstructured content** �
 
 A bot doesn't search Vector Documents directly — it calls a **search function**, a named object that groups one or more Vector Documents and carries its own retrieval settings:
 - `name` — base of the function name; the bot sees it as **`<name>_vector_document_search`** (e.g. `search_documents` → `search_documents_vector_document_search("natural language query")`). `get_instance_functions` lists the real names
-- `description` / `query_description` — guide the bot on when and how to call it (`null` in an update restores the default)
 - `similarity_threshold` (-1 to 1) and `top_n` — retrieval tuning, per function (not per instance)
 - `vector_document_id_list` — which documents this function searches over
 
@@ -28,9 +27,7 @@ A bot can have several search functions, each scoped to a different subset of do
 
 ## Auto-Update (Google Docs / GitBook only)
 
-Google Docs / GitBook import is **dashboard-only**; only file-URL import (`import_vector_documents`) is available via MCP. For documents already imported from those sources (`type` = `google_doc` / `gitbook`), `update_vector_document` accepts:
-- `body.update_minutes` (minimum 60) — re-sync content from the source on a schedule; `null` disables it
-- `body.gitbook_exclude_pages_ids` — GitBook pages to leave out (re-builds chunks)
+Google Docs / GitBook import and the auto-update schedule are **dashboard-only**; only file-URL import (`import_vector_documents`) is available via MCP. For a document imported from GitBook, `update_vector_document` accepts `body.gitbook_exclude_pages_ids` — GitBook pages to leave out (re-builds chunks).
 
 ## Import Options
 
@@ -42,4 +39,4 @@ Google Docs / GitBook import is **dashboard-only**; only file-URL import (`impor
 
 ## Management Tools
 
-`get_vector_document`, `list_vector_documents` (retrieve); `import_vector_documents` (upload via file URL); `update_vector_document` (`body`: `title`, `context`, `split_rules`, `update_minutes`, `gitbook_exclude_pages_ids`); `replace_vector_document_text` (replace content without re-uploading as a new document); `delete_vector_documents` (remove, by ID list).
+`get_vector_document`, `list_vector_documents` (retrieve); `import_vector_documents` (upload via file URL); `update_vector_document` (`body`: `title`, `split_rules`, `gitbook_exclude_pages_ids` — only the passed fields change); `replace_vector_document_text` (replace content without re-uploading as a new document); `delete_vector_documents` (remove, by ID list).

@@ -1,7 +1,7 @@
 # FAQ Documents
 
 - Each file has two titles: **`title`** (shown in the Suvvy UI to managers) and **`title_for_search`** (what the bot actually sees when deciding which file to retrieve; unique within the bot). If `title` is omitted, it is generated from the text; if `title_for_search` is omitted, it is generated from the title. Set `title_for_search` explicitly when the manager-facing label and the bot-facing intent description should differ.
-- Each file also has a **text body** (`text`, required)
+- Each file also has a **text body** (`text`, required). The text is a template: variables `{{ name }}` and conditions `{% if %}` work, like in the instruction (see `references/writing-prompts.md`)
 - At runtime the bot sees the list of search titles (`title_for_search`) — it decides which file to retrieve
 - On retrieval the bot receives the full text, which can contain answer text, instructions, or function calls
 - **`refuse_if_called`** — the bot sends no reply to the message on which it retrieved this document. Use when the document exists only to trigger events or send a notification.
