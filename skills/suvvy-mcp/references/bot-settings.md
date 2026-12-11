@@ -73,7 +73,7 @@ Voice messages are transcribed to text before the bot sees them. `get_transcript
 
 - **`notify_on_call` / `notify_if_called`** (on Custom Tools and FAQ Documents): sends a notification to the manager's Telegram or Messenger MAX when the tool or document is triggered. These live on the Custom Tool / FAQ Document themselves (`create/update_custom_tool_by_id`, `create/update_faq_document`), not on the instance — available via MCP.
 - **`refuse_on_call` / `refuse_if_called`** (on Custom Tools and FAQ Documents): bot skips the reply for the specific triggering message. Dialogue continues normally on subsequent messages. Available via MCP (same tools as above).
-- `notification_settings` — instance-level Telegram/Messenger MAX notification templates (`summary_instruction`, `document_used_template`, template variables `{bot}`, `{source}`, `{document}`, `{suvvy_chat}`, `{summary}`). **Not available via MCP** — excluded from `update_instance_mcp`; dashboard-only.
+- `notification_settings` — instance-level Telegram/Messenger MAX notification templates (`summary_instruction`, `document_used_template`). Both use the template syntax (see `references/writing-prompts.md`): the dialogue's variables plus, in `document_used_template`, `{{ bot }}`, `{{ source }}`, `{{ document }}`, `{{ suvvy_chat }}`, `{{ links }}`, `{{ user_email }}`, `{{ datetime_now }}`, `{{ utc_now }}` and `{{ summary }}`. **Not available via MCP** — excluded from `update_instance_mcp`; dashboard-only.
 
 ## RAG / Vector Search Settings
 

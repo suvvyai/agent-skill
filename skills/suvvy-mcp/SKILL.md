@@ -348,7 +348,7 @@ Use auto-trigger when the tool should fire **without the bot deciding** — e.g.
 
 ### When to use Templates in the instruction (Шаблоны в инструкции)
 
-The instruction is always a template: variables are written as `{{ variable }}` (single braces `{variable}` are **not** substituted). Use template logic (`{% if %}`, `{% case %}`) when a single bot serves **multiple channels or contexts** that need different instruction content — different product codes per marketplace, different tone per channel, different rules based on time or client data. `get_instance_available_variables` lists the variables a bot can use.
+The instruction is always a template: variables are written as `{{ variable }}` (single braces `{variable}` are **not** substituted, here or in any other template field). Use template logic (`{% if %}`, `{% case %}`) when a single bot serves **multiple channels or contexts** that need different instruction content — different product codes per marketplace, different tone per channel, different rules based on time or client data. `get_instance_available_variables` lists the variables a bot can use.
 
 ### When to use Subordinate Bots / Multi-agent System
 
@@ -461,7 +461,7 @@ When auditing a bot's prompt:
 | Generic FAQ Document titles | Use specific intent-based titles (2–4 words) |
 | Calling a Vector Knowledge Base / Vector Document search function for a known specific file | Use `get_file_text` with the exact FAQ Document title instead |
 | Using `set_memory` steps without enabling memory in bot settings | Enable `memory.is_enabled: true` via `update_instance_mcp` first |
-| Writing `{variable}` in the instruction | Use `{{ variable }}` — single braces stay in the prompt as literal text |
+| Writing `{variable}` in the instruction or another template field | Use `{{ variable }}` — single braces stay in the text as written |
 | Custom Tool created but never called | New tools are created with `is_enabled: false` — enable it |
 | Passing a model setting to `update_instance_mcp` | `llm_code`, `test_llm_code`, `llm_settings`, `max_answer_tokens`, `parallel_tool_call_limit`, `tool_call_limit`, `structured_answer` go to `update_instance_llm` |
 | `title` and `title_for_search` mismatch — bot sees wrong description | Set `title_for_search` to an intent-based phrase the bot will recognize |

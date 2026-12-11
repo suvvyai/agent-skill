@@ -84,7 +84,7 @@ Use when you need guaranteed actions at dialogue start (e.g., CRM lead creation,
 
 `trigger_settings` = `{condition, argument_values, call_condition_id}`:
 - `condition` — one of the events above
-- `argument_values` — required: a value for **every** argument of the tool, since no LLM fills them (a tool with `file_id` / `file_id_list` arguments can't have an auto-trigger). String values are templates: `{{ variable }}` and `{% if %}` work (see `references/writing-prompts.md`)
+- `argument_values` — required: a value for **every** argument of the tool, since no LLM fills them (a tool with `file_id` / `file_id_list` arguments can't have an auto-trigger). String values are templates: `{{ variable }}` and `{% if %}` work (see `references/writing-prompts.md`). For a non-string argument (number, boolean, date) pass either a value of that type or a template string; a string without template markup — including `{variable}` in single braces — is rejected with `CUSTOM_TOOL_INVALID_PARAMETERS` (a date argument also accepts an ISO 8601 string)
 - `call_condition_id` — optional Call Condition that must be met for the trigger to fire
 
 Auto-triggered tools run invisibly in the background.

@@ -50,7 +50,7 @@ Creating a group does **not** attach it — wire it to the bot or a FAQ Document
 | `custom_tool_call` | Runs Custom Tool `custom_tool_id` (same bot, must have auto-trigger configured); `call_bot: true` makes the bot answer afterwards |
 | `scheduled_event_group_run` | Starts another group `scheduled_event_group_id` (that group must not itself start groups) |
 
-`instruction_text` of `generate_message` is a template — variables `{{ name }}` and `{% if %}` work (see `references/writing-prompts.md`).
+`instruction_text` of `generate_message` is a template — variables `{{ name }}` and `{% if %}` work (see `references/writing-prompts.md`). `message_text` of `send_message` and `instruction_text` of `predict_message` are used as written: variables are not substituted there, in either `{{ name }}` or `{name}` form. To put a variable into a follow-up message, use `generate_message`.
 
 **Other event fields:**
 - `name` — required, the event's title
