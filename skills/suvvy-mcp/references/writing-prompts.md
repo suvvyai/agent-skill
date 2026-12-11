@@ -28,11 +28,13 @@ The instruction is always processed as a template (Liquid syntax) before each tu
 - `Client name — {{ name }}`
 - `Current date and time — {{ current_datetime }}`
 
-> Single braces `{variable}` are **not** substituted in the instruction — they stay in the prompt as literal text. Always use `{{ variable }}`. To output literal `{{` / `{%`, wrap the text in `{% raw %}…{% endraw %}`.
+> Single braces `{variable}` are **not** substituted — neither in the instruction nor in any other template field; they stay in the text as written. Always use `{{ variable }}`. To output literal `{{` / `{%`, wrap the text in `{% raw %}…{% endraw %}`.
 
 Use `get_instance_available_variables` to get the variables available for a given bot: system variables, per-channel variables (`base`, `lead`, `deal`, `contact`, `company`, `product`, `review`, `question`) and the bot's Custom Variables. In the template they are all plain names: `{{ name }}`.
 
-The same template syntax works in other text fields: `structured_answer.chat_instruction`, the Custom Variables block titles (`update_custom_variable_settings`), voice `start_message` / `start_message_instruction`, `instruction_text` of `generate_message` follow-ups (group events and `add_reminder` steps) and string `trigger_settings.argument_values` of auto-triggered Custom Tools. A syntax error in a template is rejected with `INVALID_LIQUID_SYNTAX`.
+The same template syntax works in other text fields: `structured_answer.chat_instruction`, the Custom Variables block titles (`update_custom_variable_settings`), the FAQ Document `text`, voice `start_message` / `start_message_instruction` and the voice answer style `custom_prompt`, `instruction_text` of `generate_message` follow-ups (group events and `add_reminder` steps) and string `trigger_settings.argument_values` of auto-triggered Custom Tools. A syntax error in a template is rejected with `INVALID_LIQUID_SYNTAX`.
+
+Texts of older bots may still contain the legacy syntax: `{variable}` in single braces and comments wrapped in `/-/ … /-/`. Neither is processed any more — both reach the bot (or the client) as plain text. When you edit such a text, rewrite them as `{{ variable }}` and `{# … #}`.
 
 ## Templates in the Instruction (Шаблоны в инструкции)
 
@@ -96,7 +98,7 @@ Marketplace channels have separate codes per message kind (`ozon_chat`, `ozon_re
 {{ greeting }}, {{ name }}!
 ```
 
-**Comments** — removed before the instruction reaches the bot:
+**Comments** — removed before the text reaches the bot (`{# … #}` is the only comment syntax):
 
 ```liquid
 {# This section handles marketplace-specific product codes #}
