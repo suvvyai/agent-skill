@@ -13,7 +13,7 @@ The system prompt is sent to the LLM on every single turn. A bloated instruction
 
 As a dialogue grows, more and more message history is sent to the LLM each turn. Long dialogues become exponentially expensive.
 
-- Set `message_history_settings.type` to `last_messages` or `last_time` instead of `enabled` (full history) to cap the context window (`update_instance_mcp`; pass all three fields: `type`, `last_messages_first_index`, `time_minutes`)
+- Set `message_history_settings.type` to `last_messages` or `last_time` instead of `enabled` (full history) to cap the context window (`update_instance_messages`; pass all three fields: `type`, `last_messages_first_index`, `time_minutes`)
 - Save important information gathered during the dialogue into Custom Variables or Memory (`set_memory` step) instead of relying on the bot to "remember" it from a long history — this allows using a shorter context window without losing critical facts
 
 ## Common Inefficiency: Excessive KB Calls
@@ -42,9 +42,10 @@ English text is processed ~3–4× more efficiently by most LLMs compared to Rus
 
 - Use a cheaper model when the task doesn't require a powerful one: `llm_code` via `update_instance_llm` (compare models in `get_llm_list`)
 - `llm_settings.reasoning_effort: "minimal"` or `"low"` (via `update_instance_llm`) — fewer reasoning tokens for models that support extended thinking
-- `merge_message_time_seconds` (`update_instance_mcp`) — merge rapid-fire client messages before responding; avoids one LLM call per message burst
-- Working hours (dashboard only) — bot is silent outside working hours; no messages processed = no cost
-- `save_function_messages: false` — exclude function call messages from dialogue history
+- `merge_message_time_seconds` (`update_instance_main`) — merge rapid-fire client messages before responding; avoids one LLM call per message burst
+- Working hours (`work_days` via `update_instance_schedule`) — bot is silent outside working hours; no messages processed = no cost
+- `save_function_messages: false` (`update_instance_messages`) — exclude function call messages from dialogue history
+- `anti_spam_settings` (`update_instance_dialogue_control`) — cap messages and token cost per dialogue (`dialogue_message_limit`, `dialogue_token_limit`) and identical client messages in a row; the bot stops answering when a limit is hit
 - `parallel_tool_call_limit: 1` (via `update_instance_llm`) — cap tool calls per turn to reduce token usage from parallel calls
 
 **Pricing reference:** Use `get_balance_token_rates` to get the current token pricing for each model.

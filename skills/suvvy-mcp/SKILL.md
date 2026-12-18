@@ -117,6 +117,8 @@ Describe what will happen, not what API call you're making:
 | Instruction template engine | **Templates** | `{{ variable }}`, `{% if %}` | Шаблоны в инструкции | — |
 | Reusable trigger condition | **Call Condition** | `call_condition` | Условие вызова | — |
 | Pre-send check of the bot's answer | **Answer Guardrail** | `instance_prediction_guardrail` | Проверка ответа | Prediction Guardrail |
+| Check that the bot doesn't claim actions it didn't perform | **Action Control** | `output_guard.action_control_settings` | Контроль действий | — |
+| Answers only from the knowledge base | **Fact Control** | `output_guard.strict_grounding` | Контроль фактов | Strict grounding |
 | Dialog-scoped named field | **Custom Variable** | `custom_variable` | Пользовательская переменная, Поле диалога | Dialog field |
 | Bot-defined dialog memory | **Memory** | — | Память | Dynamic Variables |
 | KB analytics label | **Knowledge Tag** | `knowledge_tag` | Тег | Tag |
@@ -140,9 +142,18 @@ Each bot has:
 
 ### Key Bot Settings
 
-Most bot settings are updated via `update_instance_mcp` (changes in a `body` object — pass only the fields you change). The bot's model and LLM parameters (`llm_code`, `test_llm_code`, `llm_settings.*`, `structured_answer`, `max_answer_tokens`, `parallel_tool_call_limit`, `tool_call_limit`) are updated separately via `update_instance_llm`. Setting groups: LLM & Generation, Dialogue History, Image Handling, Message Filtering, Employee Interception, Response Formatting, RAG / Vector Search, Cost & Performance, Channels & Integrations, Organization & Multi-profile. A few settings groups (Working Hours schedule, Security & Compliance, Notifications & Alerts, anti-spam limits, message-split rules) exist only in the full instance schema and are **not exposed via MCP** — dashboard-only.
+Bot settings are changed through thematic tools; each takes the changes in a `body` object — pass only the fields you change:
+- `update_instance_main` — name, instruction, welcome buttons, wait before processing, system event after a dialogue
+- `update_instance_messages` — message history, images, voice-message transcription, reply splitting and delays, header/footer, replacements
+- `update_instance_dialogue_control` — employee interception, stop / resume / ignore patterns, anti-spam limits, notifications
+- `update_instance_functions` — standard functions, FAQ-search function settings, connected Vector Knowledge Bases
+- `update_instance_schedule` — time zone, working hours and date exceptions, connected follow-up groups and their schedule
+- `update_instance_safety` — media sent to the model, data retention, personal data masking, Action Control and Fact Control
+- `update_instance_llm` — model and LLM parameters (`llm_code`, `test_llm_code`, `llm_settings.*`, `randomness`, `structured_answer`, `max_answer_tokens`, `parallel_tool_call_limit`, `tool_call_limit`)
 
-> Load `references/bot-settings.md` when configuring bot settings via `update_instance_mcp` — it lists exactly which fields are and aren't available through MCP.
+`update_instance_mcp` is deprecated — don't use it. Channels, Integrations and `fake_call` are dashboard-only.
+
+> Load `references/bot-settings.md` when configuring bot settings — it lists the fields of each tool and which objects are replaced entirely.
 
 ### Functions
 
@@ -159,7 +170,7 @@ Use `get_instance_functions` to retrieve the complete list of all callable funct
 
 Suvvy supports four knowledge base types that can run simultaneously on the same bot: FAQ Documents, Vector Knowledge Base, Vector Documents, and Tables.
 
-**FAQ-level option — Keywords (force forced retrieval):** patterns that, when matched in the client's message, require the bot to call the FAQ-search (`get_file_text`) function before responding. Configured via `get_file_text_function_settings.force_choice_pattern_list` — **dashboard-only, not available via MCP** (see `references/bot-settings.md`).
+**FAQ-level option — Keywords (force forced retrieval):** patterns that, when matched in the client's message, require the bot to call the FAQ-search (`get_file_text`) function before responding. Configured via `get_file_text_function_settings.force_choice_pattern_list` in `update_instance_functions` (see `references/bot-settings.md`).
 
 > Load `references/kb-faq-documents.md` when creating or editing FAQ Documents.
 > Load `references/kb-vector-knowledge-base.md` when working with Vector Knowledge Base (semantic Q&A pairs).
@@ -246,13 +257,13 @@ Custom Variables are named fields that persist for the entire duration of a dial
 
 Memory works the same as Custom Variables but without a predefined list of field names. The bot sets key-value pairs freely — it decides both the key name and the value. Like Custom Variables, memory entries persist for the entire dialog.
 
-- **Must be explicitly enabled** in bot settings (`memory.is_enabled = true` via `update_instance_mcp`); disabled by default — `set_memory` steps will not work until this is turned on
+- **Must be explicitly enabled** in bot settings (`memory.is_enabled = true` via `update_instance_functions`); disabled by default — `set_memory` steps will not work until this is turned on
 - Use when the set of fields cannot be known in advance or varies per conversation
 - Optional: `clear_with_context` — clears memory entries when the dialogue context is reset
 
 ### Standard Functions
 
-Built-in callable functions: **Stop dialogue**, **Ignore message**, **Set dialogue tag**, **Call manager**, **Add to blacklist**. Enabled via `update_instance_mcp`. Add explicit trigger conditions in the instruction so the bot knows when to call each one.
+Built-in callable functions: **Stop dialogue**, **Ignore message**, **Set dialogue tag**, **Call manager**, **Add to blacklist**, **Transfer call to manager** (voice bots). Enabled via `update_instance_functions`. Add explicit trigger conditions in the instruction so the bot knows when to call each one.
 
 > Load `references/standard-functions.md` when enabling Standard Functions or configuring reminder/schedule settings.
 
@@ -284,6 +295,16 @@ Broadcasts send outbound messages to existing dialogue participants based on fil
 **Preview:** before confirming, the platform shows the count of matching dialogues.
 
 > Broadcasts are **not configurable via MCP**. Set them up in the Suvvy dashboard (Рассылки tab).
+
+### Copilot Schedules
+
+The account's built-in Copilot (Suvvy's own assistant) can run tasks on a schedule. Tools: `create_copilot_schedule`, `get_copilot_schedules`, `update_copilot_schedule` (pass only changed fields), `delete_copilot_schedule`.
+
+- `prompt` — the task text (up to 4096 chars) Copilot runs with
+- `schedule_type`: `interval` (every `interval_minutes`, optional `first_run_at`), `cron` (5-field expression interpreted in `timezone_name`, IANA; not more often than once in 5 minutes), `once` (at `run_at`, UTC ISO 8601, in the future; the schedule turns off after it fires). When changing the type, pass its required field too
+- `risk_mode` — what Copilot may do with nobody to confirm: `auto` (default, recommended — read-only calls run, changes are checked and clearly dangerous ones are rejected), `allow_safe` (read-only only — for reports and monitoring), `allow_all` (anything — only if the user explicitly asks for full autonomy); `always_ask` is not allowed for a schedule
+- `enabled` — on/off. The number of enabled schedules (lower plans may have none) and the minimal interval between runs depend on the plan: `COPILOT_SCHEDULE_LIMIT_REACHED`, `COPILOT_SCHEDULE_INTERVAL_BELOW_TARIFF` (the minimum is in `min_interval_minutes` of the response)
+- The model of a scheduled run is not chosen via MCP
 
 ### Переключение пользователей (User Switching)
 
@@ -369,7 +390,7 @@ A good starting point is to create the bot (`create_instance` with the `default`
 
 **Copying a bot** — use `copy_instance` with the source bot's `instance_id` to create a full copy: settings, knowledge bases, tables, Custom Tools and follow-ups.
 
-**Deleting a bot** — `delete_instance` deletes the bot permanently; always confirm with the user first. A bot that another bot's Custom Tool step refers to (e.g. switching the active bot to it) can't be deleted — the error names that Custom Tool; remove the reference first.
+**Deleting a bot** — `delete_instance` deletes the bot permanently; always confirm with the user first. Its dialogues stay unless you pass `delete_dialogues: true` — then the dialogues with their messages and logs are deleted too (irreversibly, within a day rather than immediately); ask the user separately whether to delete them. A bot that another bot's Custom Tool step refers to (e.g. switching the active bot to it) can't be deleted — the error names that Custom Tool; remove the reference first.
 
 **Auto-generation (dashboard only):** the platform can generate a draft instruction and/or FAQ Documents from a text description or website URL. Use for the initial draft, then always review and edit the result before testing.
 
@@ -460,10 +481,11 @@ When auditing a bot's prompt:
 | Multiple intents in one FAQ Document | One file = one intent |
 | Generic FAQ Document titles | Use specific intent-based titles (2–4 words) |
 | Calling a Vector Knowledge Base / Vector Document search function for a known specific file | Use `get_file_text` with the exact FAQ Document title instead |
-| Using `set_memory` steps without enabling memory in bot settings | Enable `memory.is_enabled: true` via `update_instance_mcp` first |
+| Using `set_memory` steps without enabling memory in bot settings | Enable `memory.is_enabled: true` via `update_instance_functions` first |
 | Writing `{variable}` in the instruction or another template field | Use `{{ variable }}` — single braces stay in the text as written |
 | Custom Tool created but never called | New tools are created with `is_enabled: false` — enable it |
-| Passing a model setting to `update_instance_mcp` | `llm_code`, `test_llm_code`, `llm_settings`, `max_answer_tokens`, `parallel_tool_call_limit`, `tool_call_limit`, `structured_answer` go to `update_instance_llm` |
+| Using the deprecated `update_instance_mcp` or passing a field to the wrong settings tool | Use the thematic tools; model settings (`llm_code`, `test_llm_code`, `llm_settings`, `randomness`, `max_answer_tokens`, `parallel_tool_call_limit`, `tool_call_limit`, `structured_answer`) go to `update_instance_llm` — see `references/bot-settings.md` |
+| Sending part of `work_days`, `anti_spam_settings`, `security_settings` or `transcription_settings` | These objects are replaced entirely — omitted fields are reset; read the current value from `get_instance` and send it whole |
 | `title` and `title_for_search` mismatch — bot sees wrong description | Set `title_for_search` to an intent-based phrase the bot will recognize |
 | Creating a bot from a specialized template by accident | `create_instance` always applies a template (default `template_code: "default"`, which fills a generic instruction, greetings and model); use `voice` / `yclients` / `marketplace` only when needed, then rewrite the instruction |
 | Expecting `test_llm_code` model to affect live dialogues | `test_llm_code` only applies in the test chat |

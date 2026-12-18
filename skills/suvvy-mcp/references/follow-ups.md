@@ -7,7 +7,7 @@ A Follow-Up is a message scheduled to be sent to a client at a future time. It i
 All follow-ups are built from **Scheduled Event Groups**: a group is an ordered list of events, each with a timing and an action. Groups are then attached to a trigger.
 
 **Where groups are attached:**
-- **Bot level** — after every bot message or employee message (`update_instance_mcp`: `scheduled_event_groups_after_instance` / `scheduled_event_groups_after_employee`)
+- **Bot level** — after every bot message or employee message (`update_instance_schedule`: `scheduled_event_groups_after_instance` / `scheduled_event_groups_after_employee`)
 - **FAQ Document** — `faq_document.events.scheduled_event_groups` (list of group IDs) in `create_faq_document` / `update_faq_document`; the group runs the moment the bot retrieves that document
 - **Custom Tool** — the `add_reminder` step schedules a one-off follow-up (see Dynamic Follow-ups below)
 
@@ -56,7 +56,7 @@ Creating a group does **not** attach it — wire it to the bot or a FAQ Document
 - `name` — required, the event's title
 - `call_condition_id` — the event fires only if this Call Condition is met (see `references/call-conditions.md`); this is how "send only if…" logic, including natural-language LLM conditions (`llm_call_instruction`), is configured. Only `variable`, `call_time`, `call_datetime`, `channel_name` and `llm_call_instruction` conditions are accepted here
 - `call_in_dialogue_limit` — how many times the event may fire in one dialogue (`null` = unlimited)
-- `only_working_time` — fire only during the bot's working hours (the follow-up schedule itself is dashboard-only)
+- `only_working_time` — fire only during working hours: the follow-up schedule `scheduled_event_work_days` if set, otherwise the bot's working hours (both via `update_instance_schedule`)
 
 **Chain follow-ups** — several events in one group with different timings (`absolute_delay` / `after_days_at_time`) create a drip sequence; each event's condition is checked independently.
 
