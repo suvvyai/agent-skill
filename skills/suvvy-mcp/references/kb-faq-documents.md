@@ -4,7 +4,6 @@
 - Each file also has a **text body** (`text`, required). The text is a template: variables `{{ name }}` and conditions `{% if %}` work, like in the instruction (see `references/writing-prompts.md`)
 - At runtime the bot sees the list of search titles (`title_for_search`) — it decides which file to retrieve
 - On retrieval the bot receives the full text, which can contain answer text, instructions, or function calls
-- **`refuse_if_called`** — the bot sends no reply to the message on which it retrieved this document. Use when the document exists only to trigger events or send a notification.
 - Best for: specific intents, structured answers, branching instructions triggered by user phrasing
 - **FAQ Document retrieval function:** `get_file_text("Document Title")`
 - **`notify_if_called`** — sends a notification to the manager (Telegram / Messenger MAX) when this document is retrieved.
@@ -13,7 +12,6 @@
   - `scheduled_event_groups` — Follow-Up group IDs to start (see `references/follow-ups.md`)
   - `send_files` — `{files_to_send: [file IDs], send_before_message}` — send Files to Send to the client
   - `stop_dialogue` — stop the dialogue after the answer
-  - `set_temperature` — model temperature for this answer
   - CRM events (amoCRM / Kommo, Bitrix24, HelpDeskEddy, RetailCRM, Umnico, Usedesk — switch status, add tags, edit fields, add summary, etc.) are configured in the dashboard. MCP returns them read-only in `events.crm_events`; updating a document through MCP keeps them.
 
 ## Creating FAQ Documents
@@ -61,11 +59,11 @@ Use `upload_file_to_send` / `upload_files_to_send` to upload, `get_files_to_send
 
 Images attached to an FAQ Document for visual matching. When a client sends an image to the chat, the platform searches for FAQ Documents that have *similar* images attached. If a match is found, those FAQ Documents are automatically added to the bot's context for that turn.
 
-Images for visual search are managed **in the dashboard only** — MCP returns the attached image IDs read-only in `connected_images`. The matching threshold `image_search_threshold` is set via `update_instance_mcp` (see `references/bot-settings.md`).
+Images for visual search and the matching threshold are managed **in the dashboard only** — MCP returns the attached image IDs read-only in `connected_images`. Visual search works when the bot's `image_description_mode` is `if_not_found_in_knowledge_base` (see `references/bot-settings.md`).
 
 ## Importing FAQ Documents
 
-`create_faq_documents_from_xlsx` is the only bulk import. Format: first row = headers (ignored), rows 2–100 are processed. Columns are either **title, text** or **title, title_for_search, text, is_enabled** (`true`/`false`). Without the `is_enabled` column (or with an empty cell) **the document is created disabled** — enable it with `update_faq_document`. Valid rows are created even if other rows have errors — the tool then still returns an error (`TABLE_ROWS_ARE_INVALID`) with row numbers in three lists:
+`create_faq_documents_from_xlsx` is the only bulk import. Format: first row = headers (ignored), rows 2–100 are processed. Columns are either **title, text** or **title, title_for_search, text, is_enabled** (`true`/`false`). Without the `is_enabled` column (or with an empty cell) the document is created **enabled**. Valid rows are created even if other rows have errors — the tool then still returns an error (`TABLE_ROWS_ARE_INVALID`) with row numbers in three lists:
 - `validate_error` — the row failed validation (e.g. a value is too long)
 - `empty_rows` — the row has no title; unlike `create_faq_document`, the import does not generate a title from the text
 - `duplicates` — the title or search title repeats another row of the file or an existing document of the bot
@@ -79,7 +77,5 @@ The file (`.xlsx`, up to 5 MB) is uploaded via the presigned upload workflow fir
 **FAQ Document ordering** (`index`, in `update_faq_document`): controls sort order in the list the bot sees. Lower index = shown earlier.
 
 **`is_enabled`** — whether the document is connected to the bot (default `true` for `create_faq_document`).
-
-**Set temperature on retrieval** (`events.set_temperature`): when the bot retrieves this document, LLM temperature is temporarily changed for that turn (value 0–2).
 
 **Management tools:** `create_faq_document` (one document per call; for many documents at once use `create_faq_documents_from_xlsx`); `get_faq_document`, `get_instance_faq_documents` (retrieve); `update_faq_document`, `delete_faq_documents` (modify/remove).

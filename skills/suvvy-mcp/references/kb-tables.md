@@ -20,9 +20,10 @@ All changes go in `body` — pass only the fields you change.
 
 - `initial_sql_query` — a full SQL query against the table `data` that runs **first** in the bot's query chain; the result of each query is the input of the next one. Write a complete query, e.g. `SELECT * FROM data WHERE is_active = 1` — not a bare `WHERE` fragment
 - `limit_rows` — hard cap on rows returned per query
-- `cache_lifetime_minutes` — how long to cache Google Sheets data (0 = no cache, always fresh)
+- `cache_lifetime_minutes` (10–1440) — how long to cache Google Sheets data; for fresh data right away use `delete_table_cache`
 - `function_name` / `function_description` — base of the table's function names (`<function_name>_table`, `_edit_table`, `_append_table`) and the description shown to the bot
-- `is_enabled` — enable/disable the table's built-in function without deleting it
+- `is_enabled` — whether the table is connected; a disabled table gives the bot no functions at all (search, edit or append) — without deleting it
+- `allow_search` — the bot may search the table (its `<function_name>_table` function)
 - `table_columns` — columns the bot sees: an object `{"<column index in the source, from 0>": {name, ...flags}}`. **It replaces the previous value entirely** — columns missing from the object become invisible to the bot, so read the current columns first and pass all of them. `name` is required; flags: `use_like_for_search` (partial text match), `use_lower_for_search` (case-insensitive), `disallow_edit` (prevent bot from editing this column), `always_string` (treat value as text even if numeric)
 - `google_spreadsheet_sheet_id`, `notify_on_update`, `return_sync_data` — Google Sheets sheet and sync options
 

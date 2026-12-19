@@ -5,7 +5,7 @@ Suvvy supports a **Voice Agent** mode for phone call interactions. The bot recei
 **Setup:** Configure in the **Голос** tab of the Instruction screen. Requires a phone number, a SIP address (obtained from Suvvy support), and configuration with a telephony provider — telephony itself is set up in the dashboard.
 
 **Turning voice mode on/off:**
-- `enable_instance_voice_mode` — switches an existing bot to voice mode: voice settings come from the voice template, the bot's model is switched to a voice-capable one, and a greeting is generated. A bot that is already in voice mode is left unchanged. The instruction is **not** rewritten for voice unless you pass `update_instruction: true`.
+- `enable_instance_voice_mode` — switches an existing bot to voice mode: voice settings come from the voice template, the bot's model is switched to a voice-capable one, and a greeting is generated. A bot that is already in voice mode is left unchanged. The instruction is **not** rewritten for voice unless you pass `update_instruction: true`. `call_direction` — `inbound` (takes calls), `outbound` (calls clients itself) or `both`: the instruction and greeting are rewritten for that direction (omitted = no specific direction).
 - `disable_instance_voice_mode` — switches the bot back to text mode; its voice settings are deleted.
 - To create a new voice bot from scratch, call `create_instance` with `template_code: "voice"`.
 
@@ -20,10 +20,10 @@ Voice settings are split across three MCP tools with distinct purposes. Fields a
 | Tool | Covers |
 |---|---|
 | `update_instance_voice_settings` | `start_message`, `start_message_instruction`, `ai_disclaimer`, `say_first_on_outbound`, `outbound_calls_only_in_work_hours`, `background_audio`, `silence_response`, `previous_calls`, `answer_style` |
-| `update_instance_voice_extra_settings` | `tts_model`, `vad`, `interruption`, `filler`, `user_away_finish_call_seconds`, `max_call_duration_minutes` |
+| `update_instance_voice_extra_settings` | `tts_model`, `stt_keywords`, `vad`, `interruption`, `filler`, `user_away_finish_call_seconds`, `max_call_duration_minutes` |
 | `update_instance_voice_language` | `language` only — see below, has special auto-select behavior |
 
-The speech recognition (STT) model is not set via MCP: it is picked automatically when the language changes (see below).
+The speech recognition (STT) model is not set via MCP: it is picked automatically when the language changes (see below). To improve recognition of names, terms and brand names, pass them in `stt_keywords` (`update_instance_voice_extra_settings`): up to 100 strings of up to 128 characters; the list replaces the previous one entirely, an empty list removes all keywords.
 
 Both settings tools take the changes in a `body` object: pass only the fields you change. `update_instance_voice_extra_settings` and `reset_instance_voice_filler` require a plan that allows advanced bot settings (otherwise `USER_ACTION_FORBIDDEN`); `update_instance_voice_settings` and `update_instance_voice_language` have no such gate.
 
@@ -87,7 +87,7 @@ Split across two tools depending on the field:
   - `outbound_calls_only_in_work_hours` — outbound calls (CRM trigger, external API, call campaign, Custom Tool) only during the bot's working hours.
   - `background_audio` — `{ambient_sound, volume}` (volume 0–1), replaces the previous value; sounds: `city_ambience`, `forest_ambience`, `office_ambience`, `crowded_room`, `it_office_ambience`, `office_ambience_soft`, `office_printer_ambience`; `null` removes it.
   - `silence_response` — when the client is silent for `timeout_seconds` (3–60), the bot says one of the `phrase_list` strings (or follows `instruction`) and decides what to do next. Both `phrase_list` and `instruction` keys are required (one of them may be `null`); `loop_phrase_list` repeats the phrase list instead of stopping after one pass.
-  - `previous_calls` — context of the client's previous calls: after each call with a conversation a summary is made, and on the next calls of the same client the bot gets the summaries of calls within `window_days` (1–90, default 7). `is_enabled` turns it on; `instruction` — how to write the summary (`null` = default instruction); `count_messages` (1–50) — summarize only the last N messages of a call (`null` = the whole call). The object replaces the previous one entirely.
+  - `previous_calls` — context of the client's previous calls: after each call with a conversation a summary is made, and on the next calls between the same bot number and client number the bot gets the summaries of calls within `window_days` (1–90, default 7). A summary already attached to a call by a CRM, a `schedule_phone_call` Custom Tool step or a call campaign is used as is — `instruction` doesn't apply to it. `is_enabled` turns it on; `instruction` — how to write the summary (`null` = default instruction); `count_messages` (1–50) — summarize only the last N messages of a call (`null` = the whole call). The object replaces the previous one entirely.
 - **`update_instance_voice_extra_settings`**: `user_away_finish_call_seconds` (10–300, auto-hangup after this many seconds of client silence), `max_call_duration_minutes` (1–30).
 
 ## Answer Style (field `answer_style`, `update_instance_voice_settings`)

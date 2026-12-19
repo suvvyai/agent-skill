@@ -71,7 +71,7 @@ Main `body` fields: `title`, `tool_name` (function name the bot sees), `tool_des
 - `fake_calls` — list of tools to auto-call (each with `custom_tool_id` or `tool_name` for integration tools, plus optional `parameters`)
 - `rules: "first_message"` — only triggers on the first message of a dialogue
 
-> **Not available via MCP.** `fake_call` is not accepted by `update_instance_mcp`. It can only be configured in the Suvvy dashboard.
+> **Not available via MCP.** `fake_call` is not accepted by any of the bot settings tools. It can only be configured in the Suvvy dashboard.
 
 Use when you need guaranteed actions at dialogue start (e.g., CRM lead creation, context pre-loading) that shouldn't depend on the bot deciding to call the tool.
 

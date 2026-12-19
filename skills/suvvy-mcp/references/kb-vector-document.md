@@ -2,7 +2,7 @@
 
 Vector Document is the knowledge base type for **large unstructured content** — internal docs, product manuals, policy documents, long-form articles. It replaces what used to be called "Big Document"; that name and its tools (`search_in_knowledge_base`, `get_big_document`, etc.) no longer exist.
 
-- Each file has a **title** and configurable chunking — at import: flat `text_split_rules` + `chunk_size`; on an existing document (`update_vector_document`): `body.split_rules = {rules, chunk_size}`
+- Each file has a **title** and configurable chunking — at import: flat `text_split_rules` + `chunk_size`; on an existing document (`update_vector_document`): `body.split_rules = {rules, chunk_size}`. Split rules: `do_not_split`, `by_symbols`, `by_symbols_nearest_word`, `by_symbols_nearest_sentence`, `by_words`, `by_paragraphs`, `by_paragraphs3`, `by_lines`, `by_sentences`, `by_markdown_sections`, `by_markdown_sections_paragraphs`, `by_markdown_sections_paragraphs3`. If `chunk_size` is omitted at import (`import_vector_documents`, `replace_vector_document_text`), it depends on the rule: `by_words` — 100, `by_lines` — 5, `by_symbols*` — 1024, others — 1
 - Chunks are converted to **embeddings**; the bot never sees individual chunks or file titles directly, only the matched passage text
 - Vector Documents are usually not written from scratch — they are uploaded from existing files (DOCX, PDF and other document formats) or imported from Google Docs / GitBook (dashboard only)
 - **Import** (`import_vector_documents`) takes `file_url_list` — 1–20 URLs obtained via the presigned upload workflow (see `references/uploading-files.md`). The tool waits for processing and returns final statuses; a document is searchable only in status `ready_for_search`
@@ -33,7 +33,7 @@ Google Docs / GitBook import and the auto-update schedule are **dashboard-only**
 
 **Smart preprocessing** (`smart_preprocessing_mode`): LLM clean-up of the extracted text — `never`, `if_invalid` (default), `always`. Spends balance.
 
-**Smart read mode** (`smart_read_mode`): LLM-based reading of the file — `never`, `always`, `if_contains_images` (default). Use for scanned PDFs or image-heavy documents. Spends balance.
+**Smart read mode** (`smart_read_mode`): LLM-based reading of the file — `never`, `always`, `if_contains_images` (default: only PDFs with images are read this way, other files are read without it). Use `always` for scans and image-heavy documents in other formats. Spends balance.
 
 **Keep images** (`keep_images`): keep images in the document text as links — the bot sees them in matched chunks.
 
