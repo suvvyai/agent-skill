@@ -27,7 +27,7 @@ Voice-mode settings have their own tools — see `references/voice-agent.md`.
 - Requires a plan that allows changing model settings — otherwise `USER_ACTION_FORBIDDEN`.
 - `randomness` — response randomness (integer 0–100): `0` = most deterministic, `10` = balanced, `20` = creative. The UI shows this as Стабильность / Сбалансированность / Креативность.
 - `llm_settings.verbosity` — response length: `low`, `medium`, `high`. Use `low` for support bots and marketplaces, `high` for detailed explanations.
-- `max_answer_tokens` — hard cap on tokens in the bot's response.
+- `max_answer_tokens` — hard cap on tokens in the bot's response, reasoning included. When the model hits it, the turn fails with `llm_incomplete_response` and the dialogue stops with an error, so don't lower it to make answers shorter: set the length in the instruction or with `verbosity`. If a long answer does not fit a channel, split it with `answer_split`.
 - `structured_answer` — JSON-mode / custom `json_schema` response settings (see Response Formatting below).
 - `parallel_tool_call_limit` — functions callable simultaneously per turn (field default: `1`, `-1` = no limit). Raise it if a scenario legitimately needs several tool calls in one turn.
 - `tool_call_limit` (1–20) — how many function calls the bot may make within one answer. Only integrators can change it (from an employee profile — with the Developer role or higher); for other users passing it fails with `USER_ACTION_FORBIDDEN`. The current value is returned by `get_instance` in the `integrator` block, which other users don't get.

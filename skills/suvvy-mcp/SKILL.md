@@ -164,7 +164,7 @@ Every bot has a unified list of callable functions. The bot can call any functio
 - **Channels** — some channel integrations expose their own functions
 - **Integrations** — pre-built connectors add their own functions (CRM, booking, etc.)
 
-Use `get_instance_functions` to retrieve the complete list of all callable functions currently available to a specific bot — useful when writing or auditing the instruction to ensure all referenced functions actually exist.
+Use `get_instance_functions` to retrieve the complete list of all callable functions currently available to a specific bot — useful when writing or auditing the instruction to ensure all referenced functions actually exist. It shows only what the model can call: Custom Tools that run on a trigger and disabled ones are not in it. To see every tool of a bot, call `get_instance_custom_tool_list_by_instance_id`.
 
 ### Knowledge Base
 
@@ -186,7 +186,7 @@ Custom Tools extend a bot's capabilities with arbitrary logic. Each consists of 
 
 ### Call Conditions and Answer Guardrails
 
-A **Call Condition** is a separate object on the bot ("fire only if…": variable value, function/document called, time, channel, phrase, LLM-checked instruction, message counters, dialogue cost). It is referenced by ID from Custom Tool auto-triggers, follow-up events and Answer Guardrails. Groups of conditions combine with AND, conditions inside a group with OR.
+A **Call Condition** is a separate object on the bot ("fire only if…": value of a custom, channel or system variable, function/document called, time, channel, phrase, LLM-checked instruction, message counters, dialogue cost). It is referenced by ID from Custom Tool auto-triggers, follow-up events and Answer Guardrails. Groups of conditions combine with AND, conditions inside a group with OR.
 
 An **Answer Guardrail** checks the bot's answer before it is sent; when its Call Condition is met, the answer is regenerated with a hint or replaced with a prepared message.
 
@@ -214,11 +214,11 @@ The active bot in a dialog can be switched mid-conversation via a Custom Tool st
 
 **Search dialogues** — use `search_dialogues_by_message_filter` to find real dialogues by message text and other filters.
 
-**Reading dialogue data** — `get_dialogue_list` lists all real dialogues for a bot; `get_dialogue_by_id` retrieves a specific dialogue; `get_dialogue_messages_by_dialogue_id` fetches the full message history.
+**Reading dialogue data** — `get_dialogue_list` lists all real dialogues for a bot; `get_dialogue_by_id` retrieves a specific dialogue; `get_dialogue_messages_by_dialogue_id` fetches the full message history. A bot text with `is_debug: true` was not sent as a normal answer: usually it is a draft rejected by an answer check or an answer from a turn dropped because the client wrote again or the dialogue was stopped meanwhile (file events of a dropped turn did not happen and its tags, variables and memory were not saved, even if the function returned "Success!"); it can also be an answer cancelled because the deal or ticket left the bot's stages, one passed to employees as an internal comment, or one the channel failed to send.
 
 **Dialogue ratings** — when a bot uses the `request_dialogue_rate` Custom Tool step, it generates a rating link. Use `get_dialogue_rate_list` to fetch all ratings, or `get_dialogue_rate_list_by_dialogue_id` for a specific dialogue.
 
-**Pagination** — dialogue and rating lists (`get_dialogue_list`, `get_dialogue_messages_by_dialogue_id`, `search_dialogues_by_message_filter`, `get_dialogue_rate_list`) and the Vector Knowledge Base pair and update-report lists (`list_vector_knowledge_base_files`, `list_vector_knowledge_base_update_reports`) use a cursor: `elements` (page size, up to 100) and `last_id` — the ID of the last item of the previous page. Two exceptions: for `search_dialogues_by_message_filter` it is the `message.id` of the last item; for `get_dialogue_messages_by_dialogue_id` with `direction: "ascending"` it is the ID of the **first** item of the previous page, because every page is returned newest-first. Omit `last_id` for the first page. Other lists (bots, FAQ Documents, Tables, Vector Documents, Vector Knowledge Bases) are returned whole.
+**Pagination** — dialogue and rating lists (`get_dialogue_list`, `get_dialogue_messages_by_dialogue_id`, `search_dialogues_by_message_filter`, `get_dialogue_rate_list`) and the Vector Knowledge Base pair and update-report lists (`list_vector_knowledge_base_files`, `list_vector_knowledge_base_update_reports`) use a cursor: `elements` (page size, up to 100) and `last_id` — the ID of the last item of the previous page. Two exceptions: for `search_dialogues_by_message_filter` it is the `message.id` of the last item; for `get_dialogue_messages_by_dialogue_id` with `direction: "ascending"` it is the ID of the **first** item of the previous page, because every page is returned newest-first. Omit `last_id` for the first page. Dialogue messages include function results in full, sometimes whole documents: start with 10 at a time and ask for more only when the messages are short. Other lists (bots, FAQ Documents, Tables, Vector Documents, Vector Knowledge Bases) are returned whole.
 
 **Active Follow-Ups in a dialogue** — use `get_active_reminder_list_by_dialogue_id` and `get_scheduled_messages_for_dialogue_by_dialogue_id` to inspect pending Follow-Ups. Use `cancel_reminders_in_dialogue` to cancel them.
 
@@ -241,7 +241,7 @@ Follow-Ups are messages scheduled to be sent to a client at a future time. They 
 
 ### Custom Variables (Dialog Fields)
 
-Custom Variables are named fields that persist for the entire duration of a dialog.
+Custom Variables are named fields that persist for the entire duration of a dialog. They are only one of three kinds: connected channels and the platform add their own variables (for example, the ticket owner in HelpDeskEddy). `get_instance_custom_variable_list_by_instance_id` returns custom ones only — before saying that a variable does not exist, check `get_instance_available_variables`.
 
 - Set by the bot directly or by a Custom Tool step
 - Survive bot switches, multiple turns, Custom Tool calls
@@ -388,7 +388,7 @@ A good starting point is to create the bot (`create_instance` with the `default`
 
 `create_instance` also takes `name` and `template_variable` — the company name substituted into the template's instruction (`{"code": "default", "company": "..."}`; for `marketplace` also `industry`). Without it, the values come from the account profile.
 
-**Copying a bot** — use `copy_instance` with the source bot's `instance_id` to create a full copy: settings, knowledge bases, tables, Custom Tools and follow-ups.
+**Copying a bot** — use `copy_instance` with the source bot's `instance_id`: it copies settings, knowledge bases, tables, Custom Tools and follow-ups. Channels are not copied, so the copy has no channel variables and its FAQ Documents lose their CRM events (`crm_events`: status, owner); check integrations too — YCLIENTS, for one, has to be connected again. Vector Knowledge Bases stay shared with the source: editing one from the copy changes the live bot. A step that switches to or calls another bot still leads to the same live bot.
 
 **Deleting a bot** — `delete_instance` deletes the bot permanently; always confirm with the user first. Its dialogues stay unless you pass `delete_dialogues: true` — then the dialogues with their messages and logs are deleted too (irreversibly, within a day rather than immediately); ask the user separately whether to delete them. A bot that another bot's Custom Tool step refers to (e.g. switching the active bot to it) can't be deleted — the error names that Custom Tool; remove the reference first.
 
@@ -483,7 +483,8 @@ When auditing a bot's prompt:
 | Calling a Vector Knowledge Base / Vector Document search function for a known specific file | Use `get_file_text` with the exact FAQ Document title instead |
 | Using `set_memory` steps without enabling memory in bot settings | Enable `memory.is_enabled: true` via `update_instance_functions` first |
 | Writing `{variable}` in the instruction or another template field | Use `{{ variable }}` — single braces stay in the text as written |
-| Custom Tool created but never called | New tools are created with `is_enabled: false` — enable it |
+| Newly created Custom Tool is never called | New tools are created with `is_enabled: false` — enable it |
+| Enabling an old tool just because it is disabled | It may be off on purpose: check what does its job now and ask the user first |
 | Using the deprecated `update_instance_mcp` or passing a field to the wrong settings tool | Use the thematic tools; model settings (`llm_code`, `test_llm_code`, `llm_settings`, `randomness`, `max_answer_tokens`, `parallel_tool_call_limit`, `tool_call_limit`, `structured_answer`) go to `update_instance_llm` — see `references/bot-settings.md` |
 | Sending part of `work_days`, `anti_spam_settings`, `security_settings` or `transcription_settings` | These objects are replaced entirely — omitted fields are reset; read the current value from `get_instance` and send it whole |
 | `title` and `title_for_search` mismatch — bot sees wrong description | Set `title_for_search` to an intent-based phrase the bot will recognize |
