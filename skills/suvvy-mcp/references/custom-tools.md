@@ -78,7 +78,7 @@ Use when you need guaranteed actions at dialogue start (e.g., CRM lead creation,
 **Per-tool auto-trigger (`trigger_settings`)** — a Custom Tool can be configured to fire **automatically** without the bot making a deliberate call, on a specific event:
 - `new_dialogue` — when a new dialogue starts
 - `new_customer_message` — on every client message
-- `new_employee_message` — on every employee message
+- `new_employee_message` — on an employee message, unless the dialogue is stopped (see below)
 - `new_instance_response` — after the bot produces a response
 - `after_voice_call` — after a voice call ends
 
@@ -88,6 +88,8 @@ Use when you need guaranteed actions at dialogue start (e.g., CRM lead creation,
 - `call_condition_id` — optional Call Condition that must be met for the trigger to fire
 
 Auto-triggered tools run invisibly in the background.
+
+**In a stopped dialogue incoming messages do not fire triggers** (`new_dialogue`, `new_customer_message`, `new_employee_message`). The message that stops the dialogue (employee interception, a stop pattern) does not fire them either, and neither do the messages after it until the dialogue is resumed. So with `interception_by_employee` on, `new_employee_message` fires only for employee messages that do not stop the bot, for example the first `ignored_employee_messages_count` messages, those matching `ignore_employee_patterns` and those that resume the bot (`resume_employee_dialogue_patterns`). Do not use this trigger to react to an employee taking the dialogue over, for example to cancel reminders: see Dynamic Follow-ups in `references/follow-ups.md`.
 
 **Additional trigger conditions** are a separate object — a **Call Condition** — created with `create_call_condition` and attached via `trigger_settings.call_condition_id`. Groups combine with AND, conditions inside a group with OR; condition types include variable value, FAQ Document or function called, time of day / date, channel, phrase in message or answer, LLM instruction, content type, message counters, dialogue cost. See `references/call-conditions.md`.
 

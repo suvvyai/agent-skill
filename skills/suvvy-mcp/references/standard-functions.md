@@ -2,7 +2,7 @@
 
 Standard Functions are built-in callable functions that can be enabled on any bot without creating a Custom Tool. Once enabled, the bot can call them directly based on the conversation context.
 
-| Function | What it does | `update_instance_functions` parameter |
+| Function | What it does | Key in `builtin_functions` |
 |---|---|---|
 | **Stop dialogue** | Bot stops responding in this dialogue; a human employee takes over | `stop_dialogue` |
 | **Ignore message** | Bot ignores the triggering message and sends no reply | `ignore_message` |
@@ -10,9 +10,18 @@ Standard Functions are built-in callable functions that can be enabled on any bo
 | **Call manager** | Sends a notification to the manager's Telegram when called | `call_manager` |
 | **Add to blacklist** | Adds the client to the blacklist | `add_to_blacklist` |
 | **Transfer call to manager** | Voice bots only: transfers the call to `manager_phone` (E.164 or a short PBX number; `#` prefix = DTMF transfer) | `transfer_call_to_manager` |
-| **Memory** | Lets `set_memory` steps store dynamic variables; `clear_with_context` clears them when the context is reset | `memory` |
 
-Each standard function can be enabled/disabled via its `is_enabled` field and given a custom `description` that the bot uses to decide when to call it. For `set_dialogue_tag`, also configure `tag_list` (list of Knowledge Tag IDs the bot can apply). `stop_dialogue` additionally has `disable_auto_resume` — when the bot stops the dialogue itself, it is not resumed automatically.
+These six functions live in one object, `builtin_functions`: `get_instance` returns it, and `update_instance_functions` takes it inside `body`. Only the functions and fields you pass are changed, the rest stay as they are:
+
+```json
+{"body": {"builtin_functions": {"stop_dialogue": {"is_enabled": true}}}}
+```
+
+Passing a function at the top level of `body` (`{"body": {"stop_dialogue": {...}}}`) is rejected with a validation error.
+
+Each of them can be enabled/disabled via its `is_enabled` field and given a custom `description` that the bot uses to decide when to call it. For `set_dialogue_tag`, also configure `tag_list` (list of Knowledge Tag IDs the bot can apply). `stop_dialogue` additionally has `disable_auto_resume` — when the bot stops the dialogue itself, it is not resumed automatically.
+
+**Memory** is configured next to them, at the top level of `body`: `memory.is_enabled` lets `set_memory` steps store dynamic variables, `memory.clear_with_context` clears them when the context is reset.
 
 Add explicit trigger conditions in the instruction so the bot knows when to call each one.
 

@@ -15,7 +15,7 @@ All follow-ups are built from **Scheduled Event Groups**: a group is an ordered 
 
 **How it works (FAQ Document example):** A client asks about pricing → the bot retrieves the FAQ Document with prices → the system schedules the document's group → if the client doesn't reply within the configured time, the follow-up message is sent as a reminder.
 
-**Auto-cancellation (group events):** pending events of Scheduled Event Groups are cancelled when the client sends a message. An employee message cancels them too, unless the group has `keep_on_employee_message: true`. Reminders created by the `add_reminder` step are **not** auto-cancelled — cancel them explicitly (see Dynamic Follow-ups below).
+**Auto-cancellation (group events):** pending events of Scheduled Event Groups are cancelled when the client sends a message. An employee message cancels them too, unless the group has `keep_on_employee_message: true`. Stopping the dialogue cancels all pending group events, with this flag too. Reminders created by the `add_reminder` step are **not** auto-cancelled by any of this — cancel them explicitly (see Dynamic Follow-ups below).
 
 ## Managing Groups via MCP
 
@@ -31,6 +31,10 @@ All follow-ups are built from **Scheduled Event Groups**: a group is an ordered 
 | `delete_scheduled_event_group` | Delete a group |
 
 Creating a group does **not** attach it — wire it to the bot or a FAQ Document as described above.
+
+**Removing one message from a group.** Detaching or deleting a group switches off all its events, including those that close the dialogue, change a status or run a Custom Tool (after detaching, chains already started run to the end; after deleting, they stop). To drop one message, remove only its event with `update_scheduled_event_group_remove_event`, and check two things first:
+- the time of an event counts from the previous event, so the next one will fire earlier: with `absolute_delay` increase its `delay_minutes` by the delay of the removed event, with `after_days_at_time` check `after_days`
+- in dialogues where the removed event is already pending, the chain ends there and the later events do not run
 
 ## Event Settings
 
@@ -70,6 +74,6 @@ Dynamic Follow-ups are follow-ups where the send time is calculated **relative t
 
 **Example:** A client books an appointment for Friday at 14:00. Two `add_reminder` steps with offsets `-1440` and `-60` send reminders 1 day and 1 hour before.
 
-These reminders are not cancelled by a client message — only by the `cancel_reminders` step (and the `cancel_reminders` standard function). In a live dialogue, list pending reminders with `get_active_reminder_list_by_dialogue_id` and cancel them with `cancel_reminders_in_dialogue`. Pending group events are a separate list — `get_scheduled_messages_for_dialogue_by_dialogue_id`; `cancel_reminders_in_dialogue` does not cancel them.
+These reminders are not cancelled by a client message, an employee message or a stop of the dialogue: a reminder with a ready-made or generated message is sent even into a stopped dialogue. To cancel them, use the `cancel_reminders` step or the `cancel_reminders` standard function. To keep a reminder from reaching a client whose dialogue an employee has taken over, use the `predict_message` action: the bot does not answer in a stopped dialogue (but it does if `sleep_time_minutes` has passed by then, because the dialogue resumes). In a live dialogue, list pending reminders with `get_active_reminder_list_by_dialogue_id` and cancel them with `cancel_reminders_in_dialogue`. Pending group events are a separate list — `get_scheduled_messages_for_dialogue_by_dialogue_id`; `cancel_reminders_in_dialogue` does not cancel them.
 
 Use dynamic follow-ups for appointments, deadlines, subscription renewals — any scenario where reminder timing must align with a client-specific date.
