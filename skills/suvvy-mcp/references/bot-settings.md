@@ -130,9 +130,9 @@ Standard functions — see `references/standard-functions.md`. Stop dialogue, ig
 ## Safety & Answer Checks — `update_instance_safety`
 
 `security_settings` (replaced entirely — pass all fields):
-- `personal_data_masking` — masks personal data before it is sent to the model (Russian Federal Law №152-ФЗ): an object = on, `null` = off; `birth_dates` — also mask birth dates
+- `personal_data_masking` — masks personal data before it is sent to the model (Russian Federal Law №152-ФЗ): an object = on, `null` = off; `birth_dates` — also mask birth dates. Only the request to the model is masked: in the model's answer and function arguments the real values are put back before the answer is sent and the functions run, so a webhook always receives real data. A real phone number in a webhook does not mean that masking was off
 - `send_media_to_llm` (default `true`) — pass images and files from messages to the model
-- `dialogue_ttl_days` / `dialogue_message_ttl_days` (3–90, default 45) — how long dialogues and messages are kept; message retention longer than dialogue retention is cut down to it
+- `dialogue_ttl_days` / `dialogue_message_ttl_days` (3–90, default 45) — how long dialogues and messages are kept; message retention longer than dialogue retention is cut down to it. A dialogue is deleted by the date of its last change, a message by its own date: a long dialogue can still exist without its old messages
 
 `output_guard` — checks of the bot's answer before sending (only the passed fields change):
 - `action_control_settings` — **Action Control**: with `is_enabled` the bot doesn't claim actions it didn't perform ("booked", "sent"). `default_fallback_message` — phrase sent instead of a rejected answer for all checks without their own phrase (`null` = the answer is just not sent); `default_call_manager`, `default_stop_dialogue` — notify the manager / stop the dialogue when a check fires; `internal_error_fallback_message`, `internal_error_call_manager` — what to do if the bot's turn fails with an internal error
