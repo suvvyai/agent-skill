@@ -106,7 +106,7 @@ Notifications themselves are switched on per object: `notify_on_call` / `notify_
 
 ## Standard Functions & Knowledge Bases — `update_instance_functions`
 
-Standard functions (stop dialogue, ignore message, tags, call manager, call transfer, blacklist, cancel reminders, memory) — see `references/standard-functions.md`.
+Standard functions — see `references/standard-functions.md`. Stop dialogue, ignore message, tags, call manager, call transfer and blacklist are passed inside the `builtin_functions` object; memory (`memory`) and cancel reminders (`reminder_settings`) — at the top level of `body`.
 
 - `vector_knowledge_base_id_list` — up to 10 connected Vector Knowledge Bases (`list_vector_knowledge_bases`); the list is replaced entirely
 - `get_file_text_function_settings` — the FAQ-search function (`get_file_text`):

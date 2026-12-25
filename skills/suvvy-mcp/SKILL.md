@@ -263,7 +263,7 @@ Memory works the same as Custom Variables but without a predefined list of field
 
 ### Standard Functions
 
-Built-in callable functions: **Stop dialogue**, **Ignore message**, **Set dialogue tag**, **Call manager**, **Add to blacklist**, **Transfer call to manager** (voice bots). Enabled via `update_instance_functions`. Add explicit trigger conditions in the instruction so the bot knows when to call each one.
+Built-in callable functions: **Stop dialogue**, **Ignore message**, **Set dialogue tag**, **Call manager**, **Add to blacklist**, **Transfer call to manager** (voice bots). Enabled via `update_instance_functions`, inside its `builtin_functions` object. Add explicit trigger conditions in the instruction so the bot knows when to call each one.
 
 > Load `references/standard-functions.md` when enabling Standard Functions or configuring reminder/schedule settings.
 
